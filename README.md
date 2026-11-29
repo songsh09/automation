@@ -36,6 +36,9 @@
 |---|---|
 | `visibility` | `"public"` / `"private"` |
 | `description` | 설명 한 줄 |
+| `homepage` | 설명 옆에 보이는 링크 (게임 주소 등) |
+| `default_branch` | 기본 브랜치 (이미 있는 브랜치여야 함) |
+| `issues` / `wiki` / `projects` / `discussions` | `true` / `false` — 탭 켜기·끄기 (꺼도 내용은 남음) |
 | `topics` | 토픽 목록 (소문자·숫자·하이픈으로 자동 변환) |
 | `pages` | `true`(기본 브랜치 루트) / `{"branch": "main", "path": "/docs"}` / `false`(끄기) |
 | `archive` | `true`(보관, 읽기 전용) / `false`(보관 풀기) |

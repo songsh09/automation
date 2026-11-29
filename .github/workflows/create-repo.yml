@@ -6,7 +6,9 @@ name: Manage repository
 #   (GitHub이 옛 주소를 새 주소로 넘겨 줌, 바꿀 이름의 저장소가 이미 있으면 건너뜀)
 # 설정 바꾸기: {"repo": "kart", ...} 에 아래 중 필요한 것만
 #   "visibility": "public" | "private"
-#   "description": "설명", "topics": ["game", "web"]
+#   "description": "설명", "homepage": "https://...", "topics": ["game", "web"]
+#   "default_branch": "main"
+#   "issues" / "wiki" / "projects" / "discussions": true | false (탭 켜기·끄기, 내용은 안 지워짐)
 #   "pages": true | {"branch": "main", "path": "/" 또는 "/docs"} | false(끄기)
 #   "archive": true(보관) | false(보관 풀기)
 # Actions 탭에서 직접 실행(Run workflow)해도 된다.
@@ -125,8 +127,10 @@ jobs:
                 && echo "- 보관 풀기" >> "$GITHUB_STEP_SUMMARY"
             fi
 
-            # 공개 여부·설명
-            jq '{visibility, description} | with_entries(select(.value != null))' "$f" > "$tmp"
+            # 공개 여부·설명·홈페이지·기본 브랜치·탭
+            jq '{visibility, description, homepage, default_branch,
+                 has_issues: .issues, has_wiki: .wiki, has_projects: .projects,
+                 has_discussions: .discussions} | with_entries(select(.value != null))' "$f" > "$tmp"
             vis=$(jq -r '.visibility // empty' "$tmp")
             if [ -n "$vis" ] && [ "$vis" != public ] && [ "$vis" != private ]; then
               echo "::error::visibility는 public 또는 private: $vis"; failed=1
