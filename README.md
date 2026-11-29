@@ -54,3 +54,8 @@ Actions 탭 → Manage repository → Run workflow (만들기·이름 바꾸기�
 ## 필요한 것
 
 Actions Secrets의 `REPO_CREATOR_TOKEN` (classic PAT, `repo` 권한)
+
+
+## Cloudflare Pages 프로젝트 지우기
+배포 기록이 100개가 넘어 Cloudflare 대시보드에서 못 지우는 Pages 프로젝트를 지움: Actions → "Cloudflare Pages 프로젝트 지우기" → Run workflow (프로젝트 이름 두 번).
+필요한 비밀 값(Settings → Secrets and variables → Actions): `CLOUDFLARE_API_TOKEN`(권한: 계정 → Cloudflare Pages → 편집), `CLOUDFLARE_ACCOUNT_ID`. 쓸 때만 넣고 다 쓰면 지우기.
