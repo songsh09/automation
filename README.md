@@ -1,4 +1,6 @@
-# repo-maker
+# automation
+
+저장소 관리와 배포를 대신 해 주는 GitHub Actions 모음 (저장소 만들기·이름·설정 바꾸기, 커밋 기록 합치기, 유저스크립트 Gist 배포, Cloudflare Pages 지우기). 예전 이름은 repo-maker.
 
 `requests/`에 `.json` 파일을 새로 올리면 GitHub Actions가 저장소를 만들거나, 이름·설정을 바꿈. 휴대폰에서도 파일만 올리면 됨.
 
