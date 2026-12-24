@@ -1,0 +1,46 @@
+name: 유저스크립트 Gist 배포
+
+# userscripts(비공개)의 스크립트를 비밀 Gist로 배포한다. 공개 저장소에서 돌려 Actions 무료 사용량을 쓰지 않음.
+# gist-sync/request 파일의 내용이 바뀌어 푸시되면 실행 (사용법은 README)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'gist-sync/request'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# 하나씩 차례로
+concurrency:
+  group: gist-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: 배포
+        env:
+          GH_TOKEN: ${{ secrets.GIST_TOKEN }}
+          REPO_TOKEN: ${{ secrets.REPO_CREATOR_TOKEN }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          if [ -z "$GH_TOKEN" ]; then echo "::error::GIST_TOKEN secret이 없습니다."; exit 1; fi
+          if [ -z "$REPO_TOKEN" ]; then echo "::error::REPO_CREATOR_TOKEN secret이 없습니다."; exit 1; fi
+          # 토큰은 git에 물어볼 때만 환경 변수에서 꺼내 줌
+          git config --global credential.helper '!f() { echo username=x-access-token; echo "password=$REPO_TOKEN"; }; f'
+          dir=$(mktemp -d)
+          git clone -q --depth 1 --branch main "https://github.com/$OWNER/userscripts" "$dir" 2>/dev/null \
+            || { echo "::error::userscripts 저장소를 받지 못했습니다."; exit 1; }
+          script="$PWD/scripts/sync_gists.sh"
+          cd "$dir"
+          bash "$script"

@@ -76,6 +76,18 @@
 - 병합 커밋은 한 줄 기록으로 펴짐
 - Actions 탭 → 커밋 기록 합치기 → Run workflow로도 가능
 
+## 유저스크립트 Gist 배포
+
+userscripts 저장소(비공개)의 스크립트를 비밀 Gist로 복사함. 공개 저장소에서 돌아 Actions 무료 사용량을 안 씀.
+
+1. userscripts의 main에 스크립트를 올림
+2. 이 저장소의 `gist-sync/request` 내용을 바꿔 올리거나(현재 시각 한 줄이면 됨), Actions 탭 → 유저스크립트 Gist 배포 → Run workflow
+
+- Gist와 내용이 같은 스크립트는 건너뜀
+- 내용은 바뀌었는데 `@version`이 그대로면 마지막 자리를 올려 userscripts에 커밋한 뒤 복사
+- 폴더에 `gist-id`가 없는 새 스크립트는 비밀 Gist를 만들고 업데이트 주소를 넣음
+- 이 저장소의 실행 기록은 공개됨 → 스크립트 이름·Gist 주소는 출력하지 않고 번호와 버전만 보여 줌
+
 ## 직접 실행
 
 Actions 탭 → Manage repository → Run workflow (만들기·이름 바꾸기만). 이름 바꾸기면 `rename_from`에 지금 이름을 넣음.
@@ -83,6 +95,8 @@ Actions 탭 → Manage repository → Run workflow (만들기·이름 바꾸기�
 ## 필요한 것
 
 Actions Secrets의 `REPO_CREATOR_TOKEN` (classic PAT, `repo` 권한)
+
+Gist 배포에는 `GIST_TOKEN` (Gists 읽기·쓰기 권한 토큰)도 필요함
 
 
 ## Cloudflare Pages 프로젝트 지우기
