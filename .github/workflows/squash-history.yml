@@ -1,0 +1,86 @@
+name: 커밋 기록 합치기
+
+# squash/ 폴더에 새 .json 파일이 푸시되면 그 내용대로 커밋을 합친다. (사용법은 README)
+# 미리보기: {"repo": "games", "recent": 30}
+# 적용:     {"repo": "games", "recent": 30, "apply": "미리보기에 나온 커밋 주소"}
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'squash/*.json'
+  workflow_dispatch:
+    inputs:
+      repo:
+        description: '저장소 이름'
+        required: true
+      recent:
+        description: '최근 몇 개만 (비우면 전부)'
+        required: false
+        default: ''
+      before:
+        description: '이 날짜 전 커밋만 (예: 2026-12-01)'
+        required: false
+        default: ''
+      apply:
+        description: '비우면 미리보기, 적용은 미리보기에 나온 커밋 주소'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency: squash-history
+
+jobs:
+  squash:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: 합치기
+        env:
+          GH_TOKEN: ${{ secrets.REPO_CREATOR_TOKEN }}
+          EVENT_NAME: ${{ github.event_name }}
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.sha }}
+          SELF_PRIVATE: ${{ github.event.repository.private }}
+          IN_REPO: ${{ inputs.repo }}
+          IN_RECENT: ${{ inputs.recent }}
+          IN_BEFORE: ${{ inputs.before }}
+          IN_APPLY: ${{ inputs.apply }}
+        run: |
+          set -euo pipefail
+          if [ -z "${GH_TOKEN:-}" ]; then echo "::error::REPO_CREATOR_TOKEN secret이 없습니다."; exit 1; fi
+          gh auth setup-git
+          owner=$(gh api user --jq .login)
+          failed=0
+
+          squash() {
+            local repo="$1" branch="$2" recent="${3:-0}" before="$4" apply="$5" dir hide=--hide
+            if ! [[ "$repo" =~ ^[A-Za-z0-9._-]{1,100}$ ]]; then echo "::error::잘못된 저장소 이름: $repo"; failed=1; return; fi
+            if ! [[ "$recent" =~ ^[0-9]+$ ]]; then echo "::error::recent는 숫자여야 함: $recent"; failed=1; return; fi
+            # 이 저장소가 공개면 실행 기록도 공개 → 비공개 저장소의 커밋 제목은 가림
+            if [ "$SELF_PRIVATE" = true ] || [ "$(gh api "repos/$owner/$repo" --jq .private 2>/dev/null)" = false ]; then hide=; fi
+            dir=$(mktemp -d)
+            if ! git clone --quiet --no-checkout "https://github.com/$owner/$repo.git" "$dir"; then
+              echo "::error::$owner/$repo 저장소를 받지 못함"; failed=1; return
+            fi
+            (cd "$dir" && python3 "$GITHUB_WORKSPACE/scripts/squash_history.py" --repo="$repo" \
+              --branch="$branch" --recent="$recent" --before="$before" --apply="$apply" $hide) || failed=1
+          }
+
+          if [ "$EVENT_NAME" = workflow_dispatch ]; then
+            squash "$IN_REPO" "" "$IN_RECENT" "$IN_BEFORE" "$IN_APPLY"
+          else
+            while IFS= read -r -d '' f; do
+              echo "처리: $f"
+              if ! jq -e 'type == "object"' "$f" > /dev/null; then echo "::error::JSON 형식 오류: $f"; failed=1; continue; fi
+              get() { jq -r --arg k "$1" '.[$k] // "" | tostring' "$f"; }
+              squash "$(get repo)" "$(get branch)" "$(get recent)" "$(get before)" "$(get apply)"
+            done < <(git diff -z --diff-filter=A --name-only "$BEFORE_SHA" "$AFTER_SHA" -- 'squash/*.json')
+          fi
+          exit $failed
